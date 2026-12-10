@@ -44,6 +44,7 @@ tfoot td{font-weight:700;border-bottom:0}
 .warn{background:var(--y);color:var(--yi);padding:10px 14px;border-radius:4px;font-size:15px}
 .row{display:flex;flex-wrap:wrap;gap:10px;align-items:end}.row label{display:flex;flex-direction:column;font-size:14px;color:var(--mut);gap:4px}
 .status{font-size:14px;color:var(--mut);min-height:1.5em}
+.disc{padding-left:1.3em;margin:0}.disc li{margin-bottom:8px}.note{font-size:13px;color:var(--mut);margin:8px 0 0}.note a{color:inherit}
 .dlg{position:fixed;inset:0;background:#0008;display:none;place-items:center;padding:16px;z-index:9}.dlg.on{display:grid}.dlg>div{background:var(--bg);padding:24px;border-radius:6px;max-width:440px}
 pre,.scroll{overflow-x:auto}
 @media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mut)}.stack td:empty{display:none}.stack tfoot tr{border-top:1px solid var(--ln)}}
@@ -52,6 +53,7 @@ pre,.scroll{overflow-x:auto}
 <section class="band"><div class="wrap">
 <h1>Laadverbruik thuis</h1>
 <p class="mut sm" style="margin:0">Sleep je kwartiertotalen-CSV van Fluvius hierin. De laadsessies worden herkend en gewaardeerd aan het CREG-tarief van het kwartaal.</p>
+<p class="note">Gratis hulpmiddel van Caersultancy, louter ter illustratie. Geen fiscaal advies, geen garantie en geen aansprakelijkheid: lees de <a href="#disclaimer">disclaimer</a>.</p>
 <div class="top">
  <label class="drop" id="drop" for="file"><b>CSV hier neerzetten</b><span class="mut sm">of klik om te kiezen. Gebruik de export "kwartiertotalen". Nieuwe uploads vullen aan; dezelfde dagen worden overschreven.</span><input type="file" id="file" accept=".csv,text/csv" multiple hidden><span class="status" id="st">Gegevens laden…</span></label>
  <div class="big"><div><div class="mut sm" id="plab">Geen gegevens</div><div class="amt" id="amt">€ 0,00</div><div class="mut sm" id="psub"></div></div>
@@ -98,6 +100,20 @@ pre,.scroll{overflow-x:auto}
  <h2 style="margin-top:32px">Privacy</h2>
  <p class="sm">Je CSV wordt in je browser verwerkt en nergens naartoe gestuurd. Het verbruik en de gegevens voor het bewijsstuk worden bewaard <span id="pstore">alleen op dit toestel, in de opslag van deze browser</span>, tot je ze wist met <b>Alles wissen</b>. Geen cookies, geen tracking. De enige externe bron is de PDF-bibliotheek van cdnjs.cloudflare.com, en die wordt pas geladen als je een PDF maakt. Op een gedeelde computer: wis alles na gebruik.</p>
  <p class="sm mut">Netto = gemeten afname tijdens laden min het mediane nachtverbruik van je huis zonder laden. Kwartieren boven de drempel, met hoogstens één kwartier onderbreking, vormen één sessie.</p>
+</div></section>
+<section class="band" id="disclaimer"><div class="wrap" style="max-width:820px;margin-left:0">
+ <h2>Disclaimer</h2>
+ <ol class="sm disc">
+  <li><b>Louter illustratief.</b> Laadverbruik thuis is een gratis hulpmiddel van Caersultancy BV. De resultaten zijn een benadering en dienen enkel ter illustratie en ondersteuning.</li>
+  <li><b>Geen advies.</b> Niets op deze pagina is fiscaal, juridisch, boekhoudkundig of financieel advies. Bespreek met je werkgever en je boekhouder of deze methode voor jouw situatie aanvaard wordt.</li>
+  <li><b>Geen garantie.</b> Caersultancy garandeert niet dat de berekeningen, de herkende laadsessies, de tarieven of de documenten juist, volledig of actueel zijn. Het hulpmiddel wordt aangeboden zoals het is, zonder enige garantie.</li>
+  <li><b>Eigen verantwoordelijkheid.</b> Je blijft zelf verantwoordelijk voor het nakijken van de resultaten en voor alles wat je op basis ervan aanvraagt, ondertekent of indient bij je werkgever, een boekhouder of de fiscus.</li>
+  <li><b>Geen aansprakelijkheid.</b> Voor zover de wet het toelaat, is Caersultancy BV niet aansprakelijk voor enige schade door het gebruik van dit hulpmiddel of doordat je het niet kon gebruiken. Dat omvat onder meer foutieve terugbetalingen, fiscale correcties, belastingverhogingen, boetes en verlies van gegevens.</li>
+  <li><b>Tarieven.</b> De CREG-tarieven op deze pagina zijn informatief. Controleer het geldende tarief altijd bij de CREG.</li>
+  <li><b>Geen band.</b> Caersultancy is niet verbonden aan Fluvius, de CREG of de FOD Financiën. Hun namen staan hier enkel om de gegevens en tarieven te beschrijven.</li>
+  <li><b>Gegevens.</b> Caersultancy ontvangt of bewaart je gegevens niet. Zie Privacy hierboven.</li>
+  <li><b>Broncode.</b> De code is open en valt onder de Apache-2.0-licentie, met de uitsluiting van garantie en aansprakelijkheid uit die licentie.</li>
+ </ol>
 </div></section>
 <div class="dlg" id="dlg"><div><h2>Alles wissen?</h2><p>Je verbruiksdata en de gegevens voor het bewijsstuk (werkgever, naam, nummerplaat, adres, laadpaal en EAN) worden gewist. Tarieven en instellingen blijven. Dit kan niet ongedaan gemaakt worden.</p><div class="row"><button id="no">Annuleren</button><button id="yes" class="pri">Wissen</button></div></div></div>
 <script id="core">
@@ -241,13 +257,15 @@ async function pdf(){const R=report();if(!R)return;const{p,s}=R;
  d.setFont('helvetica','bold');d.setFontSize(18);T(L+6,y+10,`Terug te betalen: ${eur(s.val)}`);
  const rs=[...new Set(s.S.map(x=>nf(x.r)))].join(' / ');d.setFont('helvetica','normal');d.setFontSize(10);T(L+6,y+18,`${nf(s.net)} kWh netto in ${s.S.length} laadsessies × CREG-tarief ${rs} c€/kWh`);y+=34;
  const C=[L,L+42,L+108,L+138,Rx],hd=()=>{d.setFont('helvetica','bold');T(C[0],y,'Datum');T(C[1],y,'Tijd');T(C[2],y,'Netto kWh',{align:'right'});T(C[3],y,'c€/kWh',{align:'right'});T(C[4],y,'Bedrag',{align:'right'});d.setDrawColor(180);d.line(L,y+2,Rx,y+2);d.setFont('helvetica','normal');y+=7};
- hd();for(const x of s.S){if(y>272){d.addPage();y=22;hd()}T(C[0],y,new Date(x.s).toLocaleDateString('nl-BE'));T(C[1],y,`${tm(x.s)} – ${tm(x.e)}`);T(C[2],y,nf(x.net),{align:'right'});T(C[3],y,nf(x.r),{align:'right'});T(C[4],y,eur(x.net*x.r/100),{align:'right'});y+=6}
+ hd();for(const x of s.S){if(y>268){d.addPage();y=22;hd()}T(C[0],y,new Date(x.s).toLocaleDateString('nl-BE'));T(C[1],y,`${tm(x.s)} – ${tm(x.e)}`);T(C[2],y,nf(x.net),{align:'right'});T(C[3],y,nf(x.r),{align:'right'});T(C[4],y,eur(x.net*x.r/100),{align:'right'});y+=6}
  d.line(L,y-3,Rx,y-3);d.setFont('helvetica','bold');y+=2;T(C[0],y,'Totaal');T(C[2],y,nf(s.net),{align:'right'});T(C[4],y,eur(s.val),{align:'right'});y+=12;
  if(y>235){d.addPage();y=22}
  d.setFont('helvetica','normal');d.setFontSize(9);d.setTextColor(70);
  const m=`Berekening: kwartiertotalen van de digitale meter (Fluvius-export). Een laadsessie bestaat uit opeenvolgende kwartieren met een afname van minstens ${nf(cfg.th,1)} kW, samen minstens ${nf(cfg.md)} uur. Netto kWh = gemeten afname tijdens de sessie min het mediane nachtelijke basisverbruik van de woning (${nf(A.base)} kW). Tarief: CREG-tarief voor de terugbetaling van thuisladen van een bedrijfswagen, van het kwartaal waarin de sessie start, gewest ${RN[cfg.reg]}.`;
  const ml=d.splitTextToSize(m,Rx-L);d.text(ml,L,y);y+=ml.length*4.2+16;d.setTextColor(0);d.setFontSize(10);
+ if(y>246){d.addPage();y=22}
  [[L,'Begunstigde'],[L+92,'Voor akkoord, werkgever']].forEach(([x,k])=>{d.setFont('helvetica','bold');T(x,y,k);d.setFont('helvetica','normal');T(x,y+6,k==='Begunstigde'?cfg.ben:cfg.bv);d.line(x,y+22,x+70,y+22);T(x,y+28,'Datum:')});
+ const pc=d.getNumberOfPages();for(let i=1;i<=pc;i++){d.setPage(i);d.setFont('helvetica','normal');d.setFontSize(7.5);d.setTextColor(120);d.text(d.splitTextToSize('Opgemaakt met Laadverbruik thuis (charge.caersultancy.com), een gratis hulpmiddel van Caersultancy BV, louter ter illustratie. Geen fiscaal advies en geen garantie op juistheid. De begunstigde is verantwoordelijk voor de juistheid van de gegevens en de berekening.',Rx-L),L,284);d.text(`${i}/${pc}`,Rx,292,{align:'right'})}d.setTextColor(0);
  dl(`onkostennota-thuisladen-${p.id}.pdf`,d.output('arraybuffer'))}
 $('pdf').onclick=pdf;
 $('reg').onchange=e=>{cfg.reg=e.target.value;saveCfg();render()};
