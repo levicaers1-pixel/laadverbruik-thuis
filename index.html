@@ -206,7 +206,7 @@ function saveLocal(){try{localStorage.setItem(LS,JSON.stringify({days,cfg}))}cat
 function loadLocal(){try{const o=JSON.parse(localStorage.getItem(LS)||'null');if(o){days=o.days||{};Object.assign(cfg,o.cfg||{})}}catch(e){}}
 const months=()=>[...new Set(Object.keys(days).map(k=>k.slice(0,7)))].sort();
 function periods(){const ms=months(),qs=[...new Set(ms.map(m=>CORE.qk(m)))];const out=[];
- for(const q of qs){out.push({id:q,lab:q.replace('-',' '),test:k=>CORE.qk(k)===q});for(const m of ms.filter(m=>CORE.qk(m)===q))out.push({id:m,lab:MN[+m.slice(5)-1]+' '+m.slice(0,4),test:k=>k.startsWith(m)})}
+ for(const q of qs){out.push({id:q,lab:q.replace('-',' '),sh:q.slice(5)+' ’'+q.slice(2,4),test:k=>CORE.qk(k)===q});for(const m of ms.filter(m=>CORE.qk(m)===q))out.push({id:m,lab:MN[+m.slice(5)-1]+' '+m.slice(0,4),sh:['Jan','Feb','Mrt','Apr','Mei','Jun','Jul','Aug','Sep','Okt','Nov','Dec'][+m.slice(5)-1]+' ’'+m.slice(2,4),test:k=>k.startsWith(m)})}
  return out}
 const rate=(day)=>{const t=tar[CORE.qk(day)];const v=t&&+t[cfg.reg];return v>0?v:null};
 function stats(p){const S=A.ses.filter(s=>p.test(s.day));const dk=Object.keys(days).filter(p.test).sort();
@@ -219,7 +219,7 @@ function render(){
  if(!P.length){$('plab').textContent='Nog geen gegevens';$('amt').textContent='€ 0,00';$('psub').textContent='Upload een CSV om te starten.';$('kv').innerHTML='';$('per').innerHTML='';$('sess').innerHTML='<p class="mut">Nog geen laadsessies.</p>';$('met').innerHTML='';$('svg').innerHTML='';$('miss').innerHTML='';renderTar();return}
  if(!sel||!P.find(p=>p.id===sel))sel=P.filter(p=>p.id.includes('Q')).pop().id;
  const p=P.find(p=>p.id===sel),s=stats(p);
- $('per').innerHTML=P.map(x=>`<button role="tab" aria-selected="${x.id===sel}" class="${x.id===sel?'sel':''}" data-p="${esc(x.id)}">${esc(x.lab)}</button>`).join('');
+ $('per').innerHTML=P.map(x=>`<button role="tab" aria-selected="${x.id===sel}" class="${x.id===sel?'sel':''}" data-p="${esc(x.id)}" aria-label="${esc(x.lab)}">${esc(x.sh)}</button>`).join('');
  $('plab').textContent=`Terug te betalen · ${p.lab} · ${RN[cfg.reg]}`;
  $('amt').innerHTML=esc(eur(s.val));
  $('psub').textContent=s.dk.length?`Gegevens van ${dt(new Date(s.dk[0]).getTime())} tot ${dt(new Date(s.dk.at(-1)).getTime())} (${s.dk.length} dagen)`:'';
