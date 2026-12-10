@@ -65,14 +65,26 @@ tfoot td{font-weight:700;border-bottom:0;background:var(--y);color:var(--yi)}
 .status{font-size:14px;color:var(--mut);min-height:1.5em}
 .priv{background:var(--ink);color:var(--bg);padding:20px 22px;margin-top:32px;box-shadow:6px 6px 0 var(--y)}.priv h2{color:var(--y)}.priv .mut{color:inherit;opacity:.85}
 .disc{padding-left:1.3em;margin:0}.disc li{margin-bottom:8px}.note{font-size:14px;margin:14px 0 0}
-@media(max-width:600px){.badge{display:none}.bar nav{gap:4px 16px}}
+.mbtn{display:none;width:44px;height:44px;padding:0;place-items:center}
+@media(max-width:600px){
+.badge{display:none}.bar{padding:10px 16px}.logo{font-size:18px}.lg{width:38px;height:38px}.lg svg{width:18px;height:18px}
+.mbtn{display:grid}.bar nav{display:none;flex:1 1 100%;flex-direction:column;gap:0;border-top:3px solid var(--ink);margin:2px -16px -10px;padding:4px 16px}.bar nav.open{display:flex}.bar nav a{padding:12px 0;font-size:17px;font-weight:700}
+.band{padding:22px 16px}:root{--sh:5px 5px 0 var(--ink)}
+h1{font-size:38px;margin:4px 0 14px}.lead{font-size:16px}
+.src{padding:14px}.src a.btn{flex:1 1 100%;justify-content:center}
+.steps{gap:8px}.steps li{font-size:14px;padding:4px 10px 4px 4px}.steps b{width:26px;height:26px}
+.top{gap:22px;margin-top:22px}.drop{min-height:0;padding:20px}.drop b{font-size:22px}.ico{width:48px;height:48px}
+.big{padding:20px;gap:14px}.amt{font-size:64px}.kv{grid-template-columns:repeat(2,minmax(0,1fr))}.kv div b{font-size:19px}
+.chips{flex-wrap:nowrap}h2{font-size:23px}
+.exp{flex-direction:column;align-items:stretch}.exp button{width:100%}.exp button.pri{min-height:56px}
+}
 .foot{border-top:3px solid var(--ink);padding-block:20px;font-size:14px;font-weight:500}.foot .wrap{display:flex;flex-wrap:wrap;gap:6px 24px;justify-content:space-between}
 .dlg{position:fixed;inset:0;background:#0009;display:none;place-items:center;padding:16px;z-index:9}.dlg.on{display:grid}.dlg>div{background:var(--card);border:3px solid var(--ink);box-shadow:var(--sh);padding:24px;max-width:440px}
 pre,.scroll{overflow-x:auto}
 @media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mut)}.stack td:empty{display:none}.stack tfoot tr{border-top:1px solid var(--ln)}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style><script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script></head><body>
-<header class="bar"><div class="wrap barin"><a class="logo" href="#"><span class="lg"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#111" stroke-width="2.5" stroke-linejoin="round" aria-hidden="true"><path d="M13 2 4 14h7l-1 8 9-12h-7z"/></svg></span>Laadverbruik thuis</a><nav aria-label="Pagina"><a href="https://mijn.fluvius.be/" target="_blank" rel="noopener">Mijn Fluvius ↗</a><a href="#tarieven">CREG-tarieven</a><a href="#privacy">Privacy</a><a href="#disclaimer">Disclaimer</a></nav><span class="badge">Gratis · open source</span></div></header>
+<header class="bar"><div class="wrap barin"><a class="logo" href="#"><span class="lg"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#111" stroke-width="2.5" stroke-linejoin="round" aria-hidden="true"><path d="M13 2 4 14h7l-1 8 9-12h-7z"/></svg></span>Laadverbruik thuis</a><button class="mbtn" id="mbtn" aria-label="Menu" aria-expanded="false" aria-controls="nav"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button><nav id="nav" aria-label="Pagina"><a href="https://mijn.fluvius.be/" target="_blank" rel="noopener">Mijn Fluvius ↗</a><a href="#tarieven">CREG-tarieven</a><a href="#privacy">Privacy</a><a href="#disclaimer">Disclaimer</a></nav><span class="badge">Gratis · open source</span></div></header>
 <section class="band"><div class="wrap">
 <h1>Thuis geladen? <span class="hl">Laat het terugbetalen.</span></h1>
 <p class="lead">Sleep je kwartiertotalen-CSV van Fluvius hierin. De laadsessies van je bedrijfswagen worden herkend en gewaardeerd aan het CREG-tarief van het kwartaal.</p>
@@ -95,7 +107,7 @@ pre,.scroll{overflow-x:auto}
 <section class="band" style="padding-top:0"><div class="wrap box">
  <h2>Laadsessies</h2>
  <div id="sess"></div>
- <div class="row" style="margin-top:16px"><button id="pdf" class="pri">Bewijsstuk boekhouding (PDF)</button><button id="dlh">Rapport (HTML)</button><button id="dlc">Sessies als CSV</button><button id="cp">Samenvatting kopiëren</button><span class="status" id="dst"></span></div>
+ <div class="row exp" style="margin-top:16px"><button id="pdf" class="pri">Bewijsstuk boekhouding (PDF)</button><button id="dlh">Rapport (HTML)</button><button id="dlc">Sessies als CSV</button><button id="cp">Samenvatting kopiëren</button><span class="status" id="dst"></span></div>
 </div></section>
 <section class="band" style="padding-top:0"><div class="wrap">
  <h2>Meter</h2>
@@ -300,6 +312,7 @@ async function pdf(){const R=report();if(!R)return;const{p,s}=R;
  const pc=d.getNumberOfPages();for(let i=1;i<=pc;i++){d.setPage(i);d.setLineWidth(.6);d.setDrawColor(17);d.line(L,279.5,Rx,279.5);d.setFont('helvetica','normal');d.setFontSize(7.5);d.setTextColor(90);d.text(d.splitTextToSize('Opgemaakt met Laadverbruik thuis (charge.caersultancy.com), een gratis hulpmiddel van Caersultancy BV, louter ter illustratie. Geen fiscaal advies en geen garantie op juistheid. De begunstigde is verantwoordelijk voor de juistheid van de gegevens en de berekening.',W-14),L,284);d.setFont('helvetica','bold');d.text(`${i}/${pc}`,Rx,284,{align:'right'})}ink();
  dl(`onkostennota-thuisladen-${p.id}.pdf`,d.output('arraybuffer'))}
 $('pdf').onclick=pdf;
+$('mbtn').onclick=()=>{const o=$('nav').classList.toggle('open');$('mbtn').setAttribute('aria-expanded',o)};$('nav').onclick=e=>{if(e.target.closest('a')){$('nav').classList.remove('open');$('mbtn').setAttribute('aria-expanded',false)}};
 $('reg').onchange=e=>{cfg.reg=e.target.value;saveCfg();render()};
 $('th').onchange=e=>{const v=+e.target.value;if(v>=1&&v<=22){cfg.th=v;saveCfg();render()}};
 $('md').onchange=e=>{const v=+e.target.value;if(v>=.25&&v<=4){cfg.md=v;saveCfg();render()}};
