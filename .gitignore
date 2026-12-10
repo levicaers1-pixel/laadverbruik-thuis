@@ -1,0 +1,4 @@
+# Never commit real meter data
+*.csv
+*.pdf
+_*.js

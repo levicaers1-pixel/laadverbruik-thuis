@@ -1,0 +1,45 @@
+# Laadverbruik thuis
+
+Eén HTML-pagina die het thuisladen van een elektrische (bedrijfs)wagen herkent in de kwartierdata van een Belgische digitale meter, en de terugbetaling berekent aan het CREG-tarief.
+
+## Wat het doet
+
+- Je sleept de Fluvius-export **kwartiertotalen** (CSV) in de pagina.
+- Laadsessies worden herkend: opeenvolgende kwartieren met een afname van minstens 3 kW, samen minstens 30 minuten (beide instelbaar).
+- **Netto kWh** = gemeten afname tijdens de sessie min het mediane nachtelijke basisverbruik van de woning.
+- De waarde wordt berekend aan het CREG-tarief voor thuisladen van het kwartaal en het gewest (Vlaanderen, Brussel, Wallonië).
+- Overzicht per maand en kwartaal: grafiek per dag, sessietabel, maandpiek (capaciteitstarief), dag/nacht en injectie.
+- Exports: **PDF-onkostennota** voor de boekhouding, rapport (HTML), sessies (CSV).
+
+## Privacy
+
+Alles gebeurt in je browser. Er is geen server: de CSV wordt niet geüpload, en gegevens blijven in de `localStorage` van je browser. De enige externe bron is de PDF-bibliotheek [jsPDF](https://github.com/parallax/jsPDF) van cdnjs, geladen met een integriteitscontrole (SRI).
+
+## Gebruik
+
+Open `index.html` in een browser, of host de map (bijvoorbeeld via GitHub Pages).
+
+1. Download in Mijn Fluvius je verbruikshistoriek als CSV, met de optie **kwartiertotalen**.
+2. Sleep het bestand in de pagina.
+3. Kijk de CREG-tarieven na en vul ontbrekende kwartalen aan (c€/kWh).
+4. Vul bij *Gegevens voor het bewijsstuk* werkgever en begunstigde in en download de PDF.
+
+## CREG-tarief
+
+De CREG publiceert elk kwartaal een maximumtarief per gewest voor de terugbetaling van thuisladen van een bedrijfswagen. De pagina bevat enkele bekende kwartalen als startwaarde. Controleer ze altijd bij de bron.
+
+## Belangrijk
+
+Deze tool is een **benadering**: het verbruik komt uit de hoofdmeter van de woning, niet uit een aparte meter van de laadpaal. De fiscus aanvaardt het CREG-tarief voor gemeten laadverbruik. Bespreek met je boekhouder of deze methode voor jouw situatie volstaat. Dit is geen fiscaal advies.
+
+## Ontwikkelen
+
+```
+node tests/core.test.js
+```
+
+De test gebruikt alleen synthetische data. Zet nooit echte meterdata (EAN-nummers, verbruik) in deze repository.
+
+## Licentie
+
+Apache-2.0. Zie [LICENSE](LICENSE).

@@ -1,0 +1,271 @@
+<!DOCTYPE html>
+<html lang="nl"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Laadverbruik thuis</title>
+<meta name="claude:search" content="Persoonlijke tool om kwartierdata van een digitale elektriciteitsmeter (CSV-export) te uploaden en thuisladen van een elektrische wagen te herkennen. Toont laadsessies, netto geladen kWh, terugbetaling aan het kwartaaltarief per gewest, maandpiek en dag/nacht-verbruik, met een rapport per maand of kwartaal en een PDF-onkostennota voor de boekhouding om te downloaden. Werkt als een energierekening met een tarieventabel.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: precise, calm utility statement; numbers first.
+   IDEA: an energy bill / meter readout: one big amount owed back, line items below.
+   PICTURE: day-by-day stacked bars (house vs car) with the refund figure beside it.
+   COLOUR and TYPE: white, black, concrete planes, safety yellow for car charging; Hanken Grotesk.
+   LAYOUT: modest title, drop zone + big figure, chart full width, then tables. */
+:root{color-scheme:light dark;--bg:light-dark(#fff,#1a1a19);--ink:light-dark(#111,#eeeeea);--mut:light-dark(#5d5d58,#a6a6a0);--pl:light-dark(#ececE9,#262624);--ln:light-dark(#d8d8d4,#3a3a37);--y:#ffe600;--yi:#111;--house:light-dark(#9a9a94,#6f6f6a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Hanken Grotesk",system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(24px,4vw,56px) max(5vw,16px)}.wrap{max-width:1240px;margin:0 auto}
+h1{font-size:clamp(28px,4vw,40px);line-height:1.05;margin:0 0 6px;font-weight:700;text-wrap:balance}
+h2{font-size:22px;margin:0 0 14px;font-weight:700}
+.mut{color:var(--mut)}.sm{font-size:14px}
+.top{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);gap:24px;margin-top:22px}
+@media(max-width:760px){.top{grid-template-columns:minmax(0,1fr)}}
+.drop{border:2px dashed var(--ln);border-radius:6px;padding:24px;display:flex;flex-direction:column;gap:10px;justify-content:center;min-height:200px;cursor:pointer;transition:background .15s}
+.drop.on{background:var(--pl);border-color:var(--ink)}
+.drop b{font-size:18px}
+.big{background:var(--pl);border-radius:6px;padding:24px;display:flex;flex-direction:column;justify-content:space-between;gap:14px}
+.amt{font-size:clamp(44px,8vw,76px);line-height:1;font-weight:700;letter-spacing:-.02em;white-space:nowrap}
+.amt small{font-size:.4em;font-weight:500}
+.kv{display:flex;flex-wrap:wrap;gap:8px 28px}.kv div span{display:block;font-size:13px;color:var(--mut)}.kv div b{font-size:20px;white-space:nowrap}
+.chips{display:flex;gap:8px;overflow-x:auto;padding-bottom:4px}
+button,.btn{font:inherit;font-size:15px;min-height:44px;padding:0 16px;border-radius:4px;border:1px solid var(--ln);background:var(--bg);color:var(--ink);cursor:pointer;white-space:nowrap}
+button:hover{border-color:var(--ink)}button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--y);outline-offset:1px}
+button.sel{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+button.pri{background:var(--y);color:var(--yi);border-color:var(--y);font-weight:700}
+input,select{font:inherit;font-size:16px;min-height:44px;padding:0 10px;border:1px solid var(--ln);border-radius:4px;background:var(--bg);color:var(--ink)}
+input[type=number]{width:7.5em;text-align:right}
+.fig{position:relative;min-height:300px;margin-top:8px}.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+.leg{display:flex;gap:18px;font-size:14px;color:var(--mut);margin-top:6px}.leg i{display:inline-block;width:12px;height:12px;margin-right:6px;vertical-align:-1px}
+table{width:100%;border-collapse:collapse;font-size:15px}th,td{padding:9px 8px;border-bottom:1px solid var(--ln);text-align:left}th{font-weight:500;color:var(--mut);font-size:14px}
+td.n,th.n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+tfoot td{font-weight:700;border-bottom:0}
+.grid3{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px}
+.card{border-top:3px solid var(--ink);padding-top:10px}.card b{font-size:24px;display:block;white-space:nowrap}
+.warn{background:var(--y);color:var(--yi);padding:10px 14px;border-radius:4px;font-size:15px}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:end}.row label{display:flex;flex-direction:column;font-size:14px;color:var(--mut);gap:4px}
+.status{font-size:14px;color:var(--mut);min-height:1.5em}
+.dlg{position:fixed;inset:0;background:#0008;display:none;place-items:center;padding:16px;z-index:9}.dlg.on{display:grid}.dlg>div{background:var(--bg);padding:24px;border-radius:6px;max-width:440px}
+pre,.scroll{overflow-x:auto}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mut)}.stack td:empty{display:none}.stack tfoot tr{border-top:1px solid var(--ln)}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style><script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script></head><body>
+<section class="band"><div class="wrap">
+<h1>Laadverbruik thuis</h1>
+<p class="mut sm" style="margin:0">Sleep je kwartiertotalen-CSV van Fluvius hierin. De laadsessies worden herkend en gewaardeerd aan het CREG-tarief van het kwartaal.</p>
+<div class="top">
+ <label class="drop" id="drop" for="file"><b>CSV hier neerzetten</b><span class="mut sm">of klik om te kiezen. Gebruik de export "kwartiertotalen". Nieuwe uploads vullen aan; dezelfde dagen worden overschreven.</span><input type="file" id="file" accept=".csv,text/csv" multiple hidden><span class="status" id="st">Gegevens laden…</span></label>
+ <div class="big"><div><div class="mut sm" id="plab">Geen gegevens</div><div class="amt" id="amt">€ 0,00</div><div class="mut sm" id="psub"></div></div>
+  <div class="kv" id="kv"></div></div>
+</div>
+</div></section>
+<section class="band" style="padding-top:0"><div class="wrap">
+ <div class="chips" id="per" role="tablist" aria-label="Periode"></div>
+ <div id="miss"></div>
+ <div class="fig" id="fig"><svg id="svg" role="img" aria-label="Verbruik per dag: huis en wagen"></svg></div>
+ <div class="leg"><span><i style="background:var(--y)"></i>Wagen (netto)</span><span><i style="background:var(--house)"></i>Rest van het huis</span></div>
+</div></section>
+<section class="band" style="padding-top:0"><div class="wrap">
+ <h2>Laadsessies</h2>
+ <div id="sess"></div>
+ <div class="row" style="margin-top:16px"><button id="pdf" class="pri">Bewijsstuk boekhouding (PDF)</button><button id="dlh">Rapport (HTML)</button><button id="dlc">Sessies als CSV</button><button id="cp">Samenvatting kopiëren</button><span class="status" id="dst"></span></div>
+</div></section>
+<section class="band" style="padding-top:0"><div class="wrap">
+ <h2>Meter</h2>
+ <div class="grid3" id="met"></div>
+</div></section>
+<section class="band" style="background:var(--pl)"><div class="wrap">
+ <h2>CREG-tarieven</h2>
+ <p class="sm mut" style="margin-top:-6px">Maximumtarief voor terugbetaling van thuisladen, in c€/kWh, per kwartaal en gewest. Je verbruiksdata blijft privé: alleen jij ziet ze.</p>
+ <div class="scroll"><table id="tar"><thead><tr><th>Kwartaal</th><th class="n">Vlaanderen</th><th class="n">Brussel</th><th class="n">Wallonië</th><th>Bron</th><th></th></tr></thead><tbody></tbody></table></div>
+ <div class="row" style="margin-top:12px"><label>Nieuw kwartaal<input id="nq" placeholder="2027-Q2" pattern="\d{4}-Q[1-4]" style="width:8em"></label><button id="addq">Toevoegen</button><span class="status" id="tst"></span></div>
+ <h2 style="margin-top:32px">Instellingen</h2>
+ <div class="row">
+  <label>Gewest<select id="reg"><option value="vl">Vlaanderen</option><option value="bru">Brussel</option><option value="wal">Wallonië</option></select></label>
+  <label>Laden vanaf (kW)<input type="number" id="th" min="1" max="22" step="0.5"></label>
+  <label>Minimale duur (u)<input type="number" id="md" min="0.25" max="4" step="0.25"></label>
+  <button id="wipe">Alle verbruiksdata wissen</button>
+ </div>
+ <h2 style="margin-top:32px">Gegevens voor het bewijsstuk</h2>
+ <div class="row" id="bew">
+  <label>Werkgever<input id="bv" placeholder="Naam BV" style="width:14em"></label>
+  <label>Ondernemingsnummer<input id="kbo" placeholder="BE 0xxx.xxx.xxx" style="width:12em"></label>
+  <label>Begunstigde<input id="ben" placeholder="Naam" style="width:12em"></label>
+  <label>Nummerplaat<input id="plaat" placeholder="1-ABC-123" style="width:9em"></label>
+  <label>Adres laadpunt<input id="adres" placeholder="Straat nr, postcode gemeente" style="width:18em"></label>
+  <label>Laadpaal (merk, serienr.)<input id="lp" placeholder="optioneel" style="width:14em"></label>
+ </div>
+ <p class="sm mut">Het CREG-tarief geldt voor gemeten laadverbruik. Heeft je laadpaal een eigen (MID-)meter, voeg die export dan als bijlage toe bij het bewijsstuk.</p>
+ <p class="sm mut">Netto = gemeten afname tijdens laden min het mediane nachtverbruik van je huis zonder laden. Kwartieren boven de drempel, met hoogstens één kwartier onderbreking, vormen één sessie.</p>
+</div></section>
+<div class="dlg" id="dlg"><div><h2>Alle verbruiksdata wissen?</h2><p>Alle geüploade dagen worden uit je account verwijderd. Tarieven blijven bestaan. Dit kan niet ongedaan gemaakt worden.</p><div class="row"><button id="no">Annuleren</button><button id="yes" class="pri">Wissen</button></div></div></div>
+<script id="core">
+const CORE={
+parse(txt){
+ txt=txt.replace(/^\uFEFF/,'');const L=txt.split(/\r?\n/).filter(l=>l.trim());if(!L.length)throw new Error('Leeg bestand');
+ const H=L[0].split(';').map(s=>s.trim().toLowerCase());
+ const ix=n=>H.findIndex(h=>h.startsWith(n));
+ const iD=ix('van (datum)'),iT=ix('van (tijdstip)'),iR=ix('register'),iV=ix('volume'),iE=ix('ean');
+ this.ean=iE>=0&&L[1]?(L[1].split(';')[iE]||'').replace(/\D/g,''):'';
+ if(iD<0||iR<0||iV<0)throw new Error('Dit lijkt geen Fluvius-verbruiksexport');
+ if(iT<0)throw new Error('Geen tijdstippen gevonden: exporteer "kwartiertotalen", niet dag- of maandtotalen');
+ const days={};let n=0;
+ for(let k=1;k<L.length;k++){const c=L[k].split(';');const dm=/^(\d{2})-(\d{2})-(\d{4})$/.exec((c[iD]||'').trim()),tm=/^(\d{2}):(\d{2})/.exec((c[iT]||'').trim());if(!dm||!tm)continue;
+  const reg=(c[iR]||'').toLowerCase(),v=parseFloat((c[iV]||'').replace(',','.'));if(isNaN(v))continue;
+  const key=`${dm[3]}-${dm[2]}-${dm[1]}`,slot=+tm[1]*4+Math.floor(+tm[2]/15),wh=Math.round(v*1000);
+  const d=days[key]||(days[key]={a:Array(96).fill(null),ad:0,an:0,id:0,in:0});
+  if(reg.includes('afname')){d.a[slot]=(d.a[slot]||0)+wh;reg.includes('nacht')?d.an+=wh:d.ad+=wh}
+  else if(reg.includes('injectie')){reg.includes('nacht')?d.in+=wh:d.id+=wh}else continue;n++}
+ const ks=Object.keys(days);if(!ks.length)throw new Error('Geen kwartierwaarden gevonden');
+ if(ks.every(k=>days[k].a.filter(x=>x!=null).length<=1))throw new Error('Dit zijn dagtotalen: exporteer "kwartiertotalen"');
+ return days},
+qk(key){const[y,m]=key.split('-');return`${y}-Q${Math.ceil(+m/3)}`},
+analyse(days,th,md){
+ const ks=Object.keys(days).sort(),qs=[];
+ for(const k of ks){const[y,m,d]=k.split('-').map(Number);days[k].a.forEach((wh,i)=>{if(wh!=null)qs.push({t:new Date(y,m-1,d,0,i*15).getTime(),day:k,i,wh,kw:wh*4/1000,ch:false})})}
+ const nb=qs.filter(q=>q.i<32&&q.kw<th).map(q=>q.kw).sort((a,b)=>a-b);const base=nb.length?nb[Math.floor(nb.length/2)]:0;
+ const raw=[];let cur=null;
+ for(const q of qs){if(q.kw<th)continue;if(cur&&q.t-cur.e<=18e5){cur.e=q.t;cur.q.push(q)}else{if(cur)raw.push(cur);cur={s:q.t,e:q.t,q:[q]}}}
+ if(cur)raw.push(cur);
+ const ses=[];for(const r of raw){const dur=(r.e-r.s)/36e5+.25;if(dur<md)continue;r.q.forEach(q=>q.ch=true);const gross=r.q.reduce((a,q)=>a+q.wh,0)/1000;
+  ses.push({s:r.s,e:r.e+9e5,day:r.q[0].day,dur,gross,net:gross-base/4*r.q.length,kw:r.q.reduce((a,q)=>a+q.kw,0)/r.q.length})}
+ return{qs,base,ses}}
+};
+if(typeof module!=='undefined')module.exports=CORE;
+</script>
+<script>{
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const nf=(x,d=2)=>x.toLocaleString('nl-BE',{minimumFractionDigits:d,maximumFractionDigits:d});
+const eur=x=>'€ '+nf(x);
+const MN=['januari','februari','maart','april','mei','juni','juli','augustus','september','oktober','november','december'];
+const RN={vl:'Vlaanderen',bru:'Brussel',wal:'Wallonië'};
+const tm=t=>new Date(t).toLocaleTimeString('nl-BE',{hour:'2-digit',minute:'2-digit'});
+const dt=t=>new Date(t).toLocaleDateString('nl-BE',{weekday:'short',day:'numeric',month:'short'});
+let db=null,uid=null,days={},tar={},tarV={},cfg={reg:'vl',th:3,md:.5},sel=null,A=null,mode='local';
+const LS='laadverbruik.v1';
+function saveLocal(){try{localStorage.setItem(LS,JSON.stringify({days,cfg}))}catch(e){}}
+function loadLocal(){try{const o=JSON.parse(localStorage.getItem(LS)||'null');if(o){days=o.days||{};Object.assign(cfg,o.cfg||{})}}catch(e){}}
+const months=()=>[...new Set(Object.keys(days).map(k=>k.slice(0,7)))].sort();
+function periods(){const ms=months(),qs=[...new Set(ms.map(m=>CORE.qk(m)))];const out=[];
+ for(const q of qs){out.push({id:q,lab:q.replace('-',' '),test:k=>CORE.qk(k)===q});for(const m of ms.filter(m=>CORE.qk(m)===q))out.push({id:m,lab:MN[+m.slice(5)-1]+' '+m.slice(0,4),test:k=>k.startsWith(m)})}
+ return out}
+const rate=(day)=>{const t=tar[CORE.qk(day)];const v=t&&+t[cfg.reg];return v>0?v:null};
+function stats(p){const S=A.ses.filter(s=>p.test(s.day));const dk=Object.keys(days).filter(p.test).sort();
+ let val=0,net=0,gross=0;const miss=new Set();S.forEach(s=>{const r=rate(s.day);net+=s.net;gross+=s.gross;if(r==null)miss.add(CORE.qk(s.day));else{s.r=r;val+=s.net*r/100}});
+ const Q=A.qs.filter(q=>p.test(q.day));const pk=Q.reduce((a,q)=>q.kw>a.kw?q:a,{kw:0});const pk2=Q.filter(q=>!q.ch).reduce((a,q)=>q.kw>a.kw?q:a,{kw:0});
+ const tot=k=>dk.reduce((a,d)=>a+days[d][k],0)/1000;
+ return{S,dk,val,net,gross,miss:[...miss],pk,pk2,ad:tot('ad'),an:tot('an'),inj:tot('id')+tot('in')}}
+function render(){
+ A=CORE.analyse(days,cfg.th,cfg.md);const P=periods();
+ if(!P.length){$('plab').textContent='Nog geen gegevens';$('amt').textContent='€ 0,00';$('psub').textContent='Upload een CSV om te starten.';$('kv').innerHTML='';$('per').innerHTML='';$('sess').innerHTML='<p class="mut">Nog geen laadsessies.</p>';$('met').innerHTML='';$('svg').innerHTML='';$('miss').innerHTML='';renderTar();return}
+ if(!sel||!P.find(p=>p.id===sel))sel=P.filter(p=>p.id.includes('Q')).pop().id;
+ const p=P.find(p=>p.id===sel),s=stats(p);
+ $('per').innerHTML=P.map(x=>`<button role="tab" aria-selected="${x.id===sel}" class="${x.id===sel?'sel':''}" data-p="${esc(x.id)}">${esc(x.lab)}</button>`).join('');
+ $('plab').textContent=`Terug te betalen · ${p.lab} · ${RN[cfg.reg]}`;
+ $('amt').innerHTML=esc(eur(s.val));
+ $('psub').textContent=s.dk.length?`Gegevens van ${dt(new Date(s.dk[0]).getTime())} tot ${dt(new Date(s.dk.at(-1)).getTime())} (${s.dk.length} dagen)`:'';
+ const rs=[...new Set(s.S.map(x=>x.r).filter(Boolean))];
+ $('kv').innerHTML=[['Netto geladen',nf(s.net,1)+' kWh'],['Sessies',s.S.length],['Tarief',rs.length?rs.map(r=>nf(r)).join(' / ')+' c€':'—'],['Bruto gemeten',nf(s.gross,1)+' kWh']].map(([a,b])=>`<div><span>${a}</span><b>${esc(b)}</b></div>`).join('');
+ $('miss').innerHTML=s.miss.length?`<p class="warn">Tarief ontbreekt voor ${esc(s.miss.join(', '))} (${RN[cfg.reg]}). Vul het in bij CREG-tarieven hieronder.</p>`:'';
+ const rows=s.S.map(x=>`<tr><td>${esc(dt(x.s))}</td><td class="n">${tm(x.s)}–${tm(x.e)}</td><td class="n">${nf(x.dur)} u</td><td class="n">${nf(x.kw,1)} kW</td><td class="n">${nf(x.gross)}</td><td class="n">${nf(x.net)}</td><td class="n">${x.r?eur(x.net*x.r/100):'—'}</td></tr>`).join('');
+ $('sess').innerHTML=s.S.length?`<table class="stack"><thead><tr><th>Datum</th><th class="n">Tijd</th><th class="n">Duur</th><th class="n">Gem.</th><th class="n">Bruto kWh</th><th class="n">Netto kWh</th><th class="n">Waarde</th></tr></thead><tbody>${rows}</tbody><tfoot><tr><td>Totaal</td><td></td><td class="n">${nf(s.S.reduce((a,x)=>a+x.dur,0))} u</td><td></td><td class="n">${nf(s.gross)}</td><td class="n">${nf(s.net)}</td><td class="n">${eur(s.val)}</td></tr></tfoot></table>`:'<p class="mut">Geen laadsessies in deze periode.</p>';
+ const pkTxt=q=>q.kw?`${dt(q.t)} ${tm(q.t)}`:'—';
+ $('met').innerHTML=[[`Hoogste kwartierpiek`,nf(s.pk.kw)+' kW',pkTxt(s.pk)+(s.pk.ch?' · tijdens laden':'')],[`Piek zonder laden`,nf(s.pk2.kw)+' kW',pkTxt(s.pk2)],['Afname dag / nacht',`${nf(s.ad,0)} / ${nf(s.an,0)} kWh`,`samen ${nf(s.ad+s.an,0)} kWh`],['Injectie',nf(s.inj,0)+' kWh',`basisverbruik huis 's nachts ${nf(A.base)} kW`]].map(([a,b,c])=>`<div class="card"><span class="mut sm">${a}</span><b>${esc(b)}</b><span class="sm mut">${esc(c)}</span></div>`).join('');
+ draw();renderTar()}
+function dayBars(){const p=periods().find(p=>p.id===sel);if(!p)return[];const ch={};A.qs.forEach(q=>{if(q.ch)ch[q.day]=(ch[q.day]||0)+q.wh/1000-A.base/4});
+ return Object.keys(days).filter(p.test).sort().map(k=>{const t=(days[k].ad+days[k].an)/1000,c=Math.max(0,ch[k]||0);return{k,c,h:Math.max(0,t-c)}})}
+const svg=$('svg');
+function draw(){if(!A)return;const B=dayBars(),W=svg.clientWidth,H=svg.clientHeight;if(!B.length||!W){svg.innerHTML='';return}
+ const pl=40,pb=26,pt=10,mx=Math.max(5,...B.map(b=>b.c+b.h)),st=mx>60?20:mx>25?10:5,top=Math.ceil(mx/st)*st,y=v=>pt+(H-pt-pb)*(1-v/top),bw=(W-pl)/B.length,g=Math.min(4,bw*.2);
+ let o='';for(let v=0;v<=top;v+=st)o+=`<line x1="${pl}" x2="${W}" y1="${y(v)}" y2="${y(v)}" stroke="var(--ln)"/><text x="${pl-6}" y="${y(v)+4}" text-anchor="end" font-size="12" fill="var(--mut)">${v}</text>`;
+ const every=Math.ceil(B.length/(W<520?6:14));
+ B.forEach((b,i)=>{const x=pl+i*bw+g/2,w=bw-g;o+=`<rect x="${x}" y="${y(b.h)}" width="${w}" height="${y(0)-y(b.h)}" fill="var(--house)"><title>${b.k}: huis ${nf(b.h,1)} kWh</title></rect>`;
+  if(b.c>0)o+=`<rect x="${x}" y="${y(b.h+b.c)}" width="${w}" height="${y(b.h)-y(b.h+b.c)}" fill="var(--y)"><title>${b.k}: wagen ${nf(b.c,1)} kWh</title></rect>`;
+  if(i%every===0)o+=`<text x="${x+w/2}" y="${H-8}" text-anchor="middle" font-size="12" fill="var(--mut)">${+b.k.slice(8)}/${+b.k.slice(5,7)}</text>`});
+ o+=`<text x="4" y="${pt+4}" font-size="12" fill="var(--mut)">kWh</text>`;svg.innerHTML=o}
+const ro=new ResizeObserver(draw);ro.observe($('fig'));
+function renderTar(){const qs=[...new Set([...Object.keys(tar),...months().map(m=>CORE.qk(m))])].sort().reverse();
+ $('tar').tBodies[0].innerHTML=qs.map(q=>{const t=tar[q]||{};return`<tr data-q="${esc(q)}"><td>${esc(q.replace('-',' '))}</td>${['vl','bru','wal'].map(r=>`<td class="n"><input type="number" step="0.01" min="0" aria-label="${RN[r]} ${esc(q)}" data-r="${r}" value="${t[r]!=null?esc(t[r]):''}"></td>`).join('')}<td class="sm mut">${esc(t.bron||'')}</td><td><button data-save="${esc(q)}">Bewaar</button></td></tr>`}).join('')}
+async function saveTar(q){const tr=$('tar').querySelector(`tr[data-q="${q}"]`);const d={bron:'handmatig ingegeven',bijgewerkt:new Date().toLocaleDateString('nl-BE')};
+ for(const i of tr.querySelectorAll('input')){const v=parseFloat(i.value);if(i.value!==''&&!(v>0&&v<200)){$('tst').textContent='Ongeldige waarde';return}if(i.value!=='')d[i.dataset.r]=v}
+ tar[q]=d;if(db){try{await db.doc('tarieven/'+q).set(d);$('tst').textContent=`${q} bewaard.`}catch(e){$('tst').textContent='Bewaren mislukt: '+(e.message||e.code)}}else $('tst').textContent='Bewaard in deze browser.';
+ try{localStorage.setItem(LS+'.tar',JSON.stringify(tar))}catch(e){}render()}
+async function upload(files){$('st').textContent='Verwerken…';let added={};
+ try{for(const f of files){const d=CORE.parse(await f.text());Object.assign(added,d)}}catch(e){$('st').textContent='Fout: '+e.message;return}
+ if(CORE.ean&&CORE.ean!==cfg.ean){cfg.ean=CORE.ean;saveCfg()}
+ Object.assign(days,added);saveLocal();const ms=[...new Set(Object.keys(added).map(k=>k.slice(0,7)))];
+ if(db&&uid){try{for(const m of ms){const sub={};Object.keys(days).filter(k=>k.startsWith(m)).forEach(k=>sub[k]=days[k]);await db.collection('data/users/'+uid).doc('m-'+m).set({days:sub})}
+  $('st').textContent=`${Object.keys(added).length} dagen toegevoegd en bewaard in je account.`}catch(e){$('st').textContent='Verwerkt, maar niet bewaard in je account: '+(e.message||e.code)}}
+ else $('st').textContent=`${Object.keys(added).length} dagen toegevoegd (alleen in deze browser).`;
+ sel=null;render()}
+async function saveCfg(){saveLocal();if(db&&uid){try{await db.collection('data/users/'+uid).doc('instellingen').set({...cfg})}catch(e){}}}
+function report(){const p=periods().find(p=>p.id===sel);if(!p)return null;const s=stats(p);return{p,s}}
+function reportHtml(){const R=report();if(!R)return'';const{p,s}=R;
+ const rows=s.S.map(x=>`<tr><td>${esc(dt(x.s))}</td><td>${tm(x.s)}–${tm(x.e)}</td><td class=n>${nf(x.dur)} u</td><td class=n>${nf(x.gross)}</td><td class=n>${nf(x.net)}</td><td class=n>${x.r?nf(x.r):'—'}</td><td class=n>${x.r?eur(x.net*x.r/100):'—'}</td></tr>`).join('');
+ return`<!DOCTYPE html><html lang="nl"><meta charset="utf-8"><title>Thuisladen ${esc(p.lab)}</title><style>body{font:15px/1.5 system-ui,sans-serif;max-width:820px;margin:40px auto;padding:0 20px;color:#111}h1{font-size:28px;margin:0}table{width:100%;border-collapse:collapse;margin-top:16px}th,td{padding:7px 6px;border-bottom:1px solid #ccc;text-align:left}.n{text-align:right;white-space:nowrap}tfoot td{font-weight:700}.big{font-size:40px;font-weight:700;margin:16px 0 0}.m{color:#555}</style>
+<h1>Thuisladen bedrijfswagen — ${esc(p.lab)}</h1><p class=m>Gewest: ${RN[cfg.reg]} · meetperiode ${s.dk.length?esc(s.dk[0]+' t/m '+s.dk.at(-1)):''} · opgemaakt ${new Date().toLocaleDateString('nl-BE')}</p>
+<p class=big>${eur(s.val)}</p><p class=m>${nf(s.net)} kWh netto geladen in ${s.S.length} sessies, gewaardeerd aan het CREG-tarief van het kwartaal.${s.miss.length?' Tarief ontbreekt voor '+esc(s.miss.join(', '))+'.':''}</p>
+<table><thead><tr><th>Datum</th><th>Tijd</th><th class=n>Duur</th><th class=n>Bruto kWh</th><th class=n>Netto kWh</th><th class=n>c€/kWh</th><th class=n>Bedrag</th></tr></thead><tbody>${rows}</tbody><tfoot><tr><td>Totaal</td><td></td><td></td><td class=n>${nf(s.gross)}</td><td class=n>${nf(s.net)}</td><td></td><td class=n>${eur(s.val)}</td></tr></tfoot></table>
+<p class=m style="margin-top:20px;font-size:13px">Bron: kwartiertotalen van de digitale meter (Fluvius). Netto = gemeten afname tijdens het laden min het mediane basisverbruik van de woning (${nf(A.base)} kW). Sessie = kwartieren met afname ≥ ${nf(cfg.th,1)} kW, minimaal ${nf(cfg.md)} u.</p></html>`}
+async function dl(name,data){if(typeof claude==='undefined'){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([data]));a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),5000);$('dst').textContent='Gedownload.';return}
+ const d=await claude.use('downloads').catch(()=>null);if(!d){$('dst').textContent='Downloaden kan hier niet; gebruik Kopiëren.';return}
+ try{await d.save({filename:name,data});$('dst').textContent='Opgeslagen.'}catch(e){$('dst').textContent=e.code==='declined'?'Geannuleerd.':'Downloaden mislukt.'}}
+$('dlh').onclick=()=>{const R=report();if(R)dl(`thuisladen-${R.p.id}.html`,reportHtml())};
+$('dlc').onclick=()=>{const R=report();if(!R)return;const L=['datum;start;einde;duur_u;bruto_kWh;netto_kWh;tarief_cEUR_kWh;bedrag_EUR',...R.s.S.map(x=>[x.day,tm(x.s),tm(x.e),nf(x.dur),nf(x.gross,3),nf(x.net,3),x.r?nf(x.r):'',x.r?nf(x.net*x.r/100):''].join(';'))];dl(`thuisladen-${R.p.id}.csv`,L.join('\r\n'))};
+$('cp').onclick=async()=>{const R=report();if(!R)return;const t=`Thuisladen ${R.p.lab} (${RN[cfg.reg]}): ${nf(R.s.net)} kWh netto in ${R.s.S.length} sessies = ${eur(R.s.val)} aan het CREG-tarief.`;try{await navigator.clipboard.writeText(t);$('dst').textContent='Gekopieerd.'}catch(e){$('dst').textContent=t}};
+$('per').onclick=e=>{const b=e.target.closest('[data-p]');if(b){sel=b.dataset.p;render()}};
+$('tar').onclick=e=>{const b=e.target.closest('[data-save]');if(b)saveTar(b.dataset.save)};
+$('addq').onclick=()=>{const q=$('nq').value.trim().toUpperCase();if(!/^\d{4}-Q[1-4]$/.test(q)){$('tst').textContent='Gebruik de vorm 2027-Q2';return}if(!tar[q])tar[q]={};$('nq').value='';renderTar()};
+const dr=$('drop');['dragenter','dragover'].forEach(n=>dr.addEventListener(n,e=>{e.preventDefault();dr.classList.add('on')}));
+['dragleave','drop'].forEach(n=>dr.addEventListener(n,e=>{e.preventDefault();dr.classList.remove('on')}));
+dr.addEventListener('drop',e=>{if(e.dataTransfer.files.length)upload([...e.dataTransfer.files])});
+$('file').onchange=e=>{if(e.target.files.length)upload([...e.target.files]);e.target.value=''};
+const BF=['bv','kbo','ben','plaat','adres','lp'];
+const setCfgUI=()=>{$('reg').value=cfg.reg;$('th').value=cfg.th;$('md').value=cfg.md;BF.forEach(k=>$(k).value=cfg[k]||'')};
+BF.forEach(k=>$(k).onchange=e=>{cfg[k]=e.target.value.trim().slice(0,120);saveCfg()});
+let jsp=null;const loadPdf=()=>jsp||(jsp=new Promise((ok,no)=>{if(window.jspdf)return ok(window.jspdf.jsPDF);const s=document.createElement('script');s.src='https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js';s.integrity='sha512-qZvrmS2ekKPF2mSznTQsxqPgnpkI4DNTlrdUmTzrDgektczlKNRRhy5X5AAOnx5S09ydFYWWNSfcEqDTTHgtNA==';s.crossOrigin='anonymous';s.onload=()=>ok(window.jspdf.jsPDF);s.onerror=()=>{jsp=null;no(new Error('PDF-bibliotheek laadt niet'))};document.head.appendChild(s)}));
+async function pdf(){const R=report();if(!R)return;const{p,s}=R;
+ if(!cfg.bv||!cfg.ben){$('dst').textContent='Vul eerst werkgever en begunstigde in bij "Gegevens voor het bewijsstuk".';$('bv').focus();return}
+ if(s.miss.length){$('dst').textContent=`Tarief ontbreekt voor ${s.miss.join(', ')}. Vul het eerst in.`;return}
+ if(!s.S.length){$('dst').textContent='Geen laadsessies in deze periode.';return}
+ let J;try{J=await loadPdf()}catch(e){$('dst').textContent=e.message;return}
+ const d=new J({unit:'mm',format:'a4'}),L=18,Rx=192,today=new Date().toLocaleDateString('nl-BE');let y=22;
+ const T=(x,yy,v,o)=>d.text(String(v),x,yy,o);
+ d.setFont('helvetica','bold');d.setFontSize(16);T(L,y,'Onkostennota: thuisladen bedrijfswagen');y+=7;
+ d.setFont('helvetica','normal');d.setFontSize(10);d.setTextColor(90);T(L,y,`Nr. TL-${p.id} · opgemaakt op ${today}`);d.setTextColor(0);y+=10;
+ const per=`${p.lab} (${s.dk[0].split('-').reverse().join('/')} t/m ${s.dk.at(-1).split('-').reverse().join('/')})`;
+ [['Werkgever',cfg.bv+(cfg.kbo?` · ${cfg.kbo}`:'')],['Begunstigde',cfg.ben],['Voertuig',cfg.plaat],['Laadadres',cfg.adres],['Laadpunt',cfg.lp],['EAN-meter',cfg.ean],['Gewest',RN[cfg.reg]],['Periode',per]].filter(r=>r[1]).forEach(([k,v])=>{d.setFont('helvetica','bold');T(L,y,k);d.setFont('helvetica','normal');T(L+34,y,d.splitTextToSize(v,Rx-L-34)[0]);y+=6});
+ y+=4;d.setFillColor(242,242,238);d.rect(L,y,Rx-L,24,'F');d.setFillColor(255,230,0);d.rect(L,y,2,24,'F');
+ d.setFont('helvetica','bold');d.setFontSize(18);T(L+6,y+10,`Terug te betalen: ${eur(s.val)}`);
+ const rs=[...new Set(s.S.map(x=>nf(x.r)))].join(' / ');d.setFont('helvetica','normal');d.setFontSize(10);T(L+6,y+18,`${nf(s.net)} kWh netto in ${s.S.length} laadsessies × CREG-tarief ${rs} c€/kWh`);y+=34;
+ const C=[L,L+42,L+108,L+138,Rx],hd=()=>{d.setFont('helvetica','bold');T(C[0],y,'Datum');T(C[1],y,'Tijd');T(C[2],y,'Netto kWh',{align:'right'});T(C[3],y,'c€/kWh',{align:'right'});T(C[4],y,'Bedrag',{align:'right'});d.setDrawColor(180);d.line(L,y+2,Rx,y+2);d.setFont('helvetica','normal');y+=7};
+ hd();for(const x of s.S){if(y>272){d.addPage();y=22;hd()}T(C[0],y,new Date(x.s).toLocaleDateString('nl-BE'));T(C[1],y,`${tm(x.s)} – ${tm(x.e)}`);T(C[2],y,nf(x.net),{align:'right'});T(C[3],y,nf(x.r),{align:'right'});T(C[4],y,eur(x.net*x.r/100),{align:'right'});y+=6}
+ d.line(L,y-3,Rx,y-3);d.setFont('helvetica','bold');y+=2;T(C[0],y,'Totaal');T(C[2],y,nf(s.net),{align:'right'});T(C[4],y,eur(s.val),{align:'right'});y+=12;
+ if(y>235){d.addPage();y=22}
+ d.setFont('helvetica','normal');d.setFontSize(9);d.setTextColor(70);
+ const m=`Berekening: kwartiertotalen van de digitale meter (Fluvius-export). Een laadsessie bestaat uit opeenvolgende kwartieren met een afname van minstens ${nf(cfg.th,1)} kW, samen minstens ${nf(cfg.md)} uur. Netto kWh = gemeten afname tijdens de sessie min het mediane nachtelijke basisverbruik van de woning (${nf(A.base)} kW). Tarief: CREG-tarief voor de terugbetaling van thuisladen van een bedrijfswagen, van het kwartaal waarin de sessie start, gewest ${RN[cfg.reg]}.`;
+ const ml=d.splitTextToSize(m,Rx-L);d.text(ml,L,y);y+=ml.length*4.2+16;d.setTextColor(0);d.setFontSize(10);
+ [[L,'Begunstigde'],[L+92,'Voor akkoord, werkgever']].forEach(([x,k])=>{d.setFont('helvetica','bold');T(x,y,k);d.setFont('helvetica','normal');T(x,y+6,k==='Begunstigde'?cfg.ben:cfg.bv);d.line(x,y+22,x+70,y+22);T(x,y+28,'Datum:')});
+ dl(`onkostennota-thuisladen-${p.id}.pdf`,d.output('arraybuffer'))}
+$('pdf').onclick=pdf;
+$('reg').onchange=e=>{cfg.reg=e.target.value;saveCfg();render()};
+$('th').onchange=e=>{const v=+e.target.value;if(v>=1&&v<=22){cfg.th=v;saveCfg();render()}};
+$('md').onchange=e=>{const v=+e.target.value;if(v>=.25&&v<=4){cfg.md=v;saveCfg();render()}};
+$('wipe').onclick=()=>$('dlg').classList.add('on');$('no').onclick=()=>$('dlg').classList.remove('on');
+$('yes').onclick=async()=>{$('dlg').classList.remove('on');const ms=months();days={};saveLocal();
+ if(db&&uid){for(const m of ms){try{await db.collection('data/users/'+uid).doc('m-'+m).delete()}catch(e){}}}$('st').textContent='Verbruiksdata gewist.';sel=null;render()};
+const DEF={'2026-Q4':{vl:32.25,bru:36.88,wal:37.79,bron:'CREG (via Securex/Selectra)'},'2027-Q1':{vl:36.16,bru:41.36,wal:41.88,bron:'Selectra/FLEET.be, te controleren bij CREG'}};
+loadLocal();tar={...DEF};try{Object.assign(tar,JSON.parse(localStorage.getItem(LS+'.tar')||'{}'))}catch(e){}setCfgUI();render();$('st').textContent=Object.keys(days).length?'Geladen uit deze browser.':'Nog geen gegevens.';
+(async()=>{if(typeof claude==='undefined'){$('st').textContent+=' Je gegevens blijven alleen in deze browser.';return}const [d,u]=await Promise.all([claude.use('db').catch(()=>null),claude.use('user').catch(()=>null)]);if(!d||!u){$('st').textContent+=' Account-opslag niet beschikbaar.';return}
+ db=d;try{uid=await u.id()}catch(e){db=null;return}
+ const to=setTimeout(()=>{$('st').textContent='Account traag; lokale gegevens getoond.'},10000);
+ try{const [ts,us]=await Promise.all([db.collection('tarieven').get(),db.collection('data/users/'+uid).get()]);clearTimeout(to);
+  ts.docs.forEach(x=>tar[x.id]=x.data());
+  const remote={};us.docs.forEach(x=>{if(x.id.startsWith('m-'))Object.assign(remote,x.data().days||{});else if(x.id==='instellingen')Object.assign(cfg,x.data())});
+  const localOnly=Object.keys(days).filter(k=>!remote[k]);days={...days,...remote};
+  if(localOnly.length){const ms=[...new Set(localOnly.map(k=>k.slice(0,7)))];for(const m of ms){const sub={};Object.keys(days).filter(k=>k.startsWith(m)).forEach(k=>sub[k]=days[k]);try{await db.collection('data/users/'+uid).doc('m-'+m).set({days:sub})}catch(e){}}}
+  saveLocal();setCfgUI();$('st').textContent=Object.keys(days).length?`${Object.keys(days).length} dagen in je account.`:'Nog geen gegevens in je account.';render()}
+ catch(e){clearTimeout(to);$('st').textContent='Account-opslag gaf een fout; lokale gegevens getoond.'}})();
+}</script>
+</body></html>
