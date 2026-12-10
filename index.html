@@ -26,6 +26,8 @@ h1{font-size:clamp(38px,5.4vw,70px);line-height:1;margin:8px 0 18px;font-weight:
 .hl{background:var(--y);color:var(--yi);padding:0 10px;-webkit-box-decoration-break:clone;box-decoration-break:clone}
 h2{font-size:28px;line-height:1.15;margin:0 0 16px;font-weight:700;letter-spacing:-.02em}
 .lead{font-size:19px;margin:0;max-width:36em}
+.src{display:flex;flex-wrap:wrap;gap:12px 18px;align-items:center;margin-top:20px;padding:14px 16px;border:3px solid var(--ink);background:var(--b2);color:#111;max-width:860px}.src p{margin:0;flex:1 1 320px;font-size:15px}
+.src a.btn{display:inline-flex;align-items:center;gap:8px;text-decoration:none;background:#fff;color:#111;border-color:#111;box-shadow:3px 3px 0 #111}
 .steps{list-style:none;margin:20px 0 0;padding:0;display:flex;flex-wrap:wrap;gap:12px}
 .steps li{display:flex;gap:10px;align-items:center;border:3px solid var(--ink);background:var(--card);padding:6px 14px 6px 6px;font-weight:700}
 .steps b{width:30px;height:30px;display:grid;place-items:center;background:var(--ink);color:var(--bg)}
@@ -70,10 +72,11 @@ pre,.scroll{overflow-x:auto}
 @media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mut)}.stack td:empty{display:none}.stack tfoot tr{border-top:1px solid var(--ln)}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style><script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script></head><body>
-<header class="bar"><div class="wrap barin"><a class="logo" href="#"><span class="lg"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#111" stroke-width="2.5" stroke-linejoin="round" aria-hidden="true"><path d="M13 2 4 14h7l-1 8 9-12h-7z"/></svg></span>Laadverbruik thuis</a><nav aria-label="Pagina"><a href="#tarieven">CREG-tarieven</a><a href="#privacy">Privacy</a><a href="#disclaimer">Disclaimer</a></nav><span class="badge">Gratis · open source</span></div></header>
+<header class="bar"><div class="wrap barin"><a class="logo" href="#"><span class="lg"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#111" stroke-width="2.5" stroke-linejoin="round" aria-hidden="true"><path d="M13 2 4 14h7l-1 8 9-12h-7z"/></svg></span>Laadverbruik thuis</a><nav aria-label="Pagina"><a href="https://mijn.fluvius.be/" target="_blank" rel="noopener">Mijn Fluvius ↗</a><a href="#tarieven">CREG-tarieven</a><a href="#privacy">Privacy</a><a href="#disclaimer">Disclaimer</a></nav><span class="badge">Gratis · open source</span></div></header>
 <section class="band"><div class="wrap">
 <h1>Thuis geladen? <span class="hl">Laat het terugbetalen.</span></h1>
 <p class="lead">Sleep je kwartiertotalen-CSV van Fluvius hierin. De laadsessies van je bedrijfswagen worden herkend en gewaardeerd aan het CREG-tarief van het kwartaal.</p>
+<div class="src"><p><b>Werkt alleen met data van Fluvius.</b> Je hebt een digitale meter nodig. Download in Mijn Fluvius bij <b>Verbruikshistoriek</b> de export met <b>kwartiertotalen</b> als CSV. Dag- of maandtotalen en exports van andere netbeheerders werken niet.</p><a class="btn" href="https://mijn.fluvius.be/" target="_blank" rel="noopener">Open Mijn Fluvius <span aria-hidden="true">↗</span></a></div>
 <ol class="steps"><li><b>1</b>CSV uploaden</li><li><b>2</b>Sessies nakijken</li><li><b>3</b>PDF naar de boekhouding</li></ol>
 <p class="note">Gratis hulpmiddel van Caersultancy, louter ter illustratie. Geen fiscaal advies, geen garantie en geen aansprakelijkheid: lees de <a href="#disclaimer">disclaimer</a>.</p>
 <div class="top">
@@ -272,25 +275,29 @@ async function pdf(){const R=report();if(!R)return;const{p,s}=R;
  if(s.miss.length){$('dst').textContent=`Tarief ontbreekt voor ${s.miss.join(', ')}. Vul het eerst in.`;return}
  if(!s.S.length){$('dst').textContent='Geen laadsessies in deze periode.';return}
  let J;try{J=await loadPdf()}catch(e){$('dst').textContent=e.message;return}
- const d=new J({unit:'mm',format:'a4'}),L=18,Rx=192,today=new Date().toLocaleDateString('nl-BE');let y=22;
- const T=(x,yy,v,o)=>d.text(String(v),x,yy,o);
- d.setFont('helvetica','bold');d.setFontSize(16);T(L,y,'Onkostennota: thuisladen bedrijfswagen');y+=7;
- d.setFont('helvetica','normal');d.setFontSize(10);d.setTextColor(90);T(L,y,`Nr. TL-${p.id} · opgemaakt op ${today}`);d.setTextColor(0);y+=10;
+ const d=new J({unit:'mm',format:'a4'}),L=18,Rx=192,W=Rx-L,today=new Date().toLocaleDateString('nl-BE');let y=16;
+ const T=(x,yy,v,o)=>d.text(String(v),x,yy,o),ink=()=>{d.setDrawColor(0);d.setTextColor(0)},Y=()=>d.setFillColor(255,230,0),K=()=>d.setFillColor(17,17,17);
+ const box=(x,yy,w,h,fill,sh)=>{if(sh){K();d.rect(x+sh,yy+sh,w,h,'F')}if(fill)fill();else d.setFillColor(255,255,255);d.setLineWidth(.7);d.setDrawColor(17);d.rect(x,yy,w,h,'FD')};
+ box(L,y,11,11,Y,1);const k=.34,bx=L+5.5-11.5*k,by=y+5.5-12*k;K();d.lines([[-9*k,12*k],[7*k,0],[-1*k,8*k],[9*k,-12*k],[-7*k,0]],bx+13*k,by+2*k,[1,1],'F',true);
+ d.setFont('helvetica','bold');d.setFontSize(16);ink();T(L+16,y+5,'Onkostennota: thuisladen bedrijfswagen');
+ d.setFont('helvetica','normal');d.setFontSize(9.5);d.setTextColor(70);T(L+16,y+10.5,`Nr. TL-${p.id} · opgemaakt op ${today}`);ink();
+ y+=17;d.setLineWidth(.9);d.line(L,y,Rx,y);y+=8;
  const per=`${p.lab} (${s.dk[0].split('-').reverse().join('/')} t/m ${s.dk.at(-1).split('-').reverse().join('/')})`;
- [['Werkgever',cfg.bv+(cfg.kbo?` · ${cfg.kbo}`:'')],['Begunstigde',cfg.ben],['Voertuig',cfg.plaat],['Laadadres',cfg.adres],['Laadpunt',cfg.lp],['EAN-meter',cfg.ean],['Gewest',RN[cfg.reg]],['Periode',per]].filter(r=>r[1]).forEach(([k,v])=>{d.setFont('helvetica','bold');T(L,y,k);d.setFont('helvetica','normal');T(L+34,y,d.splitTextToSize(v,Rx-L-34)[0]);y+=6});
- y+=4;d.setFillColor(242,242,238);d.rect(L,y,Rx-L,24,'F');d.setFillColor(255,230,0);d.rect(L,y,2,24,'F');
- d.setFont('helvetica','bold');d.setFontSize(18);T(L+6,y+10,`Terug te betalen: ${eur(s.val)}`);
- const rs=[...new Set(s.S.map(x=>nf(x.r)))].join(' / ');d.setFont('helvetica','normal');d.setFontSize(10);T(L+6,y+18,`${nf(s.net)} kWh netto in ${s.S.length} laadsessies × CREG-tarief ${rs} c€/kWh`);y+=34;
- const C=[L,L+42,L+108,L+138,Rx],hd=()=>{d.setFont('helvetica','bold');T(C[0],y,'Datum');T(C[1],y,'Tijd');T(C[2],y,'Netto kWh',{align:'right'});T(C[3],y,'c€/kWh',{align:'right'});T(C[4],y,'Bedrag',{align:'right'});d.setDrawColor(180);d.line(L,y+2,Rx,y+2);d.setFont('helvetica','normal');y+=7};
- hd();for(const x of s.S){if(y>268){d.addPage();y=22;hd()}T(C[0],y,new Date(x.s).toLocaleDateString('nl-BE'));T(C[1],y,`${tm(x.s)} – ${tm(x.e)}`);T(C[2],y,nf(x.net),{align:'right'});T(C[3],y,nf(x.r),{align:'right'});T(C[4],y,eur(x.net*x.r/100),{align:'right'});y+=6}
- d.line(L,y-3,Rx,y-3);d.setFont('helvetica','bold');y+=2;T(C[0],y,'Totaal');T(C[2],y,nf(s.net),{align:'right'});T(C[4],y,eur(s.val),{align:'right'});y+=12;
+ [['Werkgever',cfg.bv+(cfg.kbo?` · ${cfg.kbo}`:'')],['Begunstigde',cfg.ben],['Voertuig',cfg.plaat],['Laadadres',cfg.adres],['Laadpunt',cfg.lp],['EAN-meter',cfg.ean],['Gewest',RN[cfg.reg]],['Periode',per]].filter(r=>r[1]).forEach(([kk,v])=>{d.setFont('helvetica','bold');d.setFontSize(8);T(L,y,kk.toUpperCase());d.setFont('helvetica','normal');d.setFontSize(10);T(L+34,y,d.splitTextToSize(v,W-34)[0]);y+=6});
+ y+=4;box(L,y,W,27,Y,1.6);
+ d.setFont('helvetica','bold');d.setFontSize(8);T(L+6,y+7,'TERUG TE BETALEN');d.setFontSize(22);T(L+6,y+17,eur(s.val));
+ const rs=[...new Set(s.S.map(x=>nf(x.r)))].join(' / ');d.setFont('helvetica','normal');d.setFontSize(9.5);T(L+6,y+23.5,`${nf(s.net)} kWh netto in ${s.S.length} laadsessies × CREG-tarief ${rs} c€/kWh`);y+=27+13;
+ const C=[L+2.5,L+44,L+110,L+140,Rx-2.5],hd=()=>{K();d.rect(L,y-5,W,7.5,'F');d.setFont('helvetica','bold');d.setFontSize(9.5);d.setTextColor(255);T(C[0],y,'Datum');T(C[1],y,'Tijd');T(C[2],y,'Netto kWh',{align:'right'});T(C[3],y,'c€/kWh',{align:'right'});T(C[4],y,'Bedrag',{align:'right'});ink();d.setFont('helvetica','normal');d.setFontSize(10);y+=8};
+ hd();d.setLineWidth(.25);for(const x of s.S){if(y>266){d.addPage();y=22;hd();d.setLineWidth(.25)}T(C[0],y,new Date(x.s).toLocaleDateString('nl-BE'));T(C[1],y,`${tm(x.s)} – ${tm(x.e)}`);T(C[2],y,nf(x.net),{align:'right'});T(C[3],y,nf(x.r),{align:'right'});T(C[4],y,eur(x.net*x.r/100),{align:'right'});d.line(L,y+2.3,Rx,y+2.3);y+=6.5}
+ if(y>262){d.addPage();y=22}
+ box(L,y-4.6,W,7.5,Y);d.setFont('helvetica','bold');T(C[0],y,'Totaal');T(C[2],y,nf(s.net),{align:'right'});T(C[4],y,eur(s.val),{align:'right'});y+=14;
  if(y>235){d.addPage();y=22}
- d.setFont('helvetica','normal');d.setFontSize(9);d.setTextColor(70);
+ d.setFont('helvetica','normal');d.setFontSize(9);d.setTextColor(60);
  const m=`Berekening: kwartiertotalen van de digitale meter (Fluvius-export). Een laadsessie bestaat uit opeenvolgende kwartieren met een afname van minstens ${nf(cfg.th,1)} kW, samen minstens ${nf(cfg.md)} uur. Netto kWh = gemeten afname tijdens de sessie min het mediane nachtelijke basisverbruik van de woning (${nf(A.base)} kW). Tarief: CREG-tarief voor de terugbetaling van thuisladen van een bedrijfswagen, van het kwartaal waarin de sessie start, gewest ${RN[cfg.reg]}.`;
- const ml=d.splitTextToSize(m,Rx-L);d.text(ml,L,y);y+=ml.length*4.2+16;d.setTextColor(0);d.setFontSize(10);
- if(y>246){d.addPage();y=22}
- [[L,'Begunstigde'],[L+92,'Voor akkoord, werkgever']].forEach(([x,k])=>{d.setFont('helvetica','bold');T(x,y,k);d.setFont('helvetica','normal');T(x,y+6,k==='Begunstigde'?cfg.ben:cfg.bv);d.line(x,y+22,x+70,y+22);T(x,y+28,'Datum:')});
- const pc=d.getNumberOfPages();for(let i=1;i<=pc;i++){d.setPage(i);d.setFont('helvetica','normal');d.setFontSize(7.5);d.setTextColor(120);d.text(d.splitTextToSize('Opgemaakt met Laadverbruik thuis (charge.caersultancy.com), een gratis hulpmiddel van Caersultancy BV, louter ter illustratie. Geen fiscaal advies en geen garantie op juistheid. De begunstigde is verantwoordelijk voor de juistheid van de gegevens en de berekening.',Rx-L),L,284);d.text(`${i}/${pc}`,Rx,292,{align:'right'})}d.setTextColor(0);
+ const ml=d.splitTextToSize(m,W);d.text(ml,L,y);y+=ml.length*4.2+10;ink();d.setFontSize(10);
+ if(y>244){d.addPage();y=22}
+ [[L,'Begunstigde',cfg.ben],[L+94,'Voor akkoord, werkgever',cfg.bv]].forEach(([x,kk,v])=>{box(x,y,80,32,null,1.2);d.setFont('helvetica','bold');d.setFontSize(8);T(x+3.5,y+6,kk.toUpperCase());d.setFont('helvetica','normal');d.setFontSize(10);T(x+3.5,y+12,d.splitTextToSize(v,73)[0]);d.setFontSize(9);T(x+3.5,y+28,'Handtekening en datum')});
+ const pc=d.getNumberOfPages();for(let i=1;i<=pc;i++){d.setPage(i);d.setLineWidth(.6);d.setDrawColor(17);d.line(L,279.5,Rx,279.5);d.setFont('helvetica','normal');d.setFontSize(7.5);d.setTextColor(90);d.text(d.splitTextToSize('Opgemaakt met Laadverbruik thuis (charge.caersultancy.com), een gratis hulpmiddel van Caersultancy BV, louter ter illustratie. Geen fiscaal advies en geen garantie op juistheid. De begunstigde is verantwoordelijk voor de juistheid van de gegevens en de berekening.',W-14),L,284);d.setFont('helvetica','bold');d.text(`${i}/${pc}`,Rx,284,{align:'right'})}ink();
  dl(`onkostennota-thuisladen-${p.id}.pdf`,d.output('arraybuffer'))}
 $('pdf').onclick=pdf;
 $('reg').onchange=e=>{cfg.reg=e.target.value;saveCfg();render()};
