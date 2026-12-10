@@ -66,13 +66,14 @@ tfoot td{font-weight:700;border-bottom:0;background:var(--y);color:var(--yi)}
 .priv{background:var(--ink);color:var(--bg);padding:20px 22px;margin-top:32px;box-shadow:6px 6px 0 var(--y)}.priv h2{color:var(--y)}.priv .mut{color:inherit;opacity:.85}
 .disc{padding-left:1.3em;margin:0}.disc li{margin-bottom:8px}.note{font-size:14px;margin:14px 0 0}
 .mbtn{display:none;width:44px;height:44px;padding:0;place-items:center}
+.rcol{display:flex;flex-direction:column}.rcol .big{flex:1 1 auto}.chips:empty{display:none}
 @media(max-width:600px){
 .badge{display:none}.bar{padding:10px 16px}.logo{font-size:18px}.lg{width:38px;height:38px}.lg svg{width:18px;height:18px}
 .mbtn{display:grid}.bar nav{display:none;flex:1 1 100%;flex-direction:column;gap:0;border-top:3px solid var(--ink);margin:2px -16px -10px;padding:4px 16px}.bar nav.open{display:flex}.bar nav a{padding:12px 0;font-size:17px;font-weight:700}
 .band{padding:22px 16px}:root{--sh:5px 5px 0 var(--ink)}
 h1{font-size:38px;margin:4px 0 14px}.lead{font-size:16px}
 .src{padding:14px}.src a.btn{flex:1 1 100%;justify-content:center}
-.steps{gap:8px}.steps li{font-size:14px;padding:4px 10px 4px 4px}.steps b{width:26px;height:26px}
+.steps{display:none}
 .top{gap:22px;margin-top:22px}.drop{min-height:0;padding:20px}.drop b{font-size:22px}.ico{width:48px;height:48px}
 .big{padding:20px;gap:14px}.amt{font-size:64px}.kv{grid-template-columns:repeat(2,minmax(0,1fr))}.kv div b{font-size:19px}
 .chips{flex-wrap:nowrap}h2{font-size:23px}
@@ -93,12 +94,12 @@ pre,.scroll{overflow-x:auto}
 <p class="note">Gratis hulpmiddel van Caersultancy, louter ter illustratie. Geen fiscaal advies, geen garantie en geen aansprakelijkheid: lees de <a href="#disclaimer">disclaimer</a>.</p>
 <div class="top">
  <label class="drop" id="drop" for="file"><span class="ico"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#111" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 16V4M6 10l6-6 6 6M4 20h16"/></svg></span><b>Zet je CSV hier neer</b><span class="mut sm">of klik om te kiezen. Gebruik de export "kwartiertotalen". Nieuwe uploads vullen aan; dezelfde dagen worden overschreven.</span><input type="file" id="file" accept=".csv,text/csv" multiple hidden><span class="status" id="st">Gegevens laden…</span></label>
+ <div class="rcol"><div class="chips" id="per" role="tablist" aria-label="Periode"></div>
  <div class="big"><div><div class="mut sm" id="plab">Geen gegevens</div><div class="amt" id="amt">€ 0,00</div><div class="mut sm" id="psub"></div></div>
-  <div class="kv" id="kv"></div></div>
+  <div class="kv" id="kv"></div></div></div>
 </div>
 </div></section>
 <section class="band" style="padding-top:0"><div class="wrap">
- <div class="chips" id="per" role="tablist" aria-label="Periode"></div>
  <div id="miss"></div>
  <div class="box"><h2>Verbruik per dag</h2>
  <div class="fig" id="fig"><svg id="svg" role="img" aria-label="Verbruik per dag: huis en wagen"></svg></div>
