@@ -15,7 +15,7 @@ Eén HTML-pagina die het thuisladen van een elektrische (bedrijfs)wagen herkent 
 
 ## Privacy
 
-Alles gebeurt in je browser. Er is geen server: de CSV wordt niet geüpload, en gegevens blijven in de `localStorage` van je browser. De enige externe bron is de PDF-bibliotheek [jsPDF](https://github.com/parallax/jsPDF) van cdnjs, geladen met een integriteitscontrole (SRI).
+Alles gebeurt in je browser. Er is geen server: de CSV wordt niet geüpload, en gegevens blijven in de `localStorage` van je browser tot je ze wist met **Alles wissen** (verbruik, namen, adres, nummerplaat, EAN). Geen cookies, geen tracking. Het lettertype ([Hanken Grotesk](https://fonts.google.com/specimen/Hanken+Grotesk), SIL Open Font License) zit in de pagina zelf. De enige externe bron is de PDF-bibliotheek [jsPDF](https://github.com/parallax/jsPDF) van cdnjs, pas geladen als je een PDF maakt, met een integriteitscontrole (SRI).
 
 ## Gebruik
 
