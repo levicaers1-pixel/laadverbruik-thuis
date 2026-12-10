@@ -77,7 +77,7 @@ pre,.scroll{overflow-x:auto}
 </div></section>
 <section class="band" style="background:var(--pl)"><div class="wrap">
  <h2>CREG-tarieven</h2>
- <p class="sm mut" style="margin-top:-6px">Maximumtarief voor terugbetaling van thuisladen, in c€/kWh, per kwartaal en gewest. Je verbruiksdata blijft privé: alleen jij ziet ze.</p>
+ <p class="sm mut" style="margin-top:-6px">Maximumtarief voor terugbetaling van thuisladen, in c€/kWh, per kwartaal en gewest. Bron: <a href="https://www.creg.be/nl/consumenten/prijzen-en-tarieven/tarief-voor-terugbetaling-thuisladen-bedrijfswagens" style="color:inherit">CREG</a>. Je verbruiksdata blijft privé: alleen jij ziet ze.</p>
  <div class="scroll"><table id="tar"><thead><tr><th>Kwartaal</th><th class="n">Vlaanderen</th><th class="n">Brussel</th><th class="n">Wallonië</th><th>Bron</th><th></th></tr></thead><tbody></tbody></table></div>
  <div class="row" style="margin-top:12px"><label>Nieuw kwartaal<input id="nq" placeholder="2027-Q2" pattern="\d{4}-Q[1-4]" style="width:8em"></label><button id="addq">Toevoegen</button><span class="status" id="tst"></span></div>
  <h2 style="margin-top:32px">Instellingen</h2>
@@ -275,7 +275,7 @@ $('wipe').onclick=()=>$('dlg').classList.add('on');$('no').onclick=()=>$('dlg').
 $('yes').onclick=async()=>{$('dlg').classList.remove('on');const ms=months();days={};BF.concat('ean').forEach(k=>delete cfg[k]);setCfgUI();saveLocal();
  if(db&&uid){for(const m of ms){try{await db.collection('data/users/'+uid).doc('m-'+m).delete()}catch(e){}}try{await db.collection('data/users/'+uid).doc('instellingen').set({reg:cfg.reg,th:cfg.th,md:cfg.md})}catch(e){}}
  $('st').textContent='Alles gewist.';sel=null;render()};
-const DEF={'2026-Q4':{vl:32.25,bru:36.88,wal:37.79,bron:'CREG (via Securex/Selectra)'},'2027-Q1':{vl:36.16,bru:41.36,wal:41.88,bron:'Selectra/FLEET.be, te controleren bij CREG'}};
+const DEF={'2027-Q1':{vl:36.16,bru:41.36,wal:41.88,bron:'creg.be'},'2026-Q4':{vl:32.25,bru:36.88,wal:37.79,bron:'creg.be'},'2026-Q3':{vl:32.22,bru:37.19,wal:37.83,bron:'creg.be'},'2026-Q2':{vl:31.91,bru:35.55,wal:36.36,bron:'creg.be'},'2026-Q1':{vl:31.32,bru:34.26,wal:35.23,bron:'creg.be'},'2025-Q4':{vl:30.7,bru:33.56,wal:34.57,bron:'creg.be'},'2025-Q3':{vl:34.56,bru:37.87,wal:38.43,bron:'creg.be'},'2025-Q2':{vl:31.94,bru:35.85,wal:36.18,bron:'creg.be'}};
 loadLocal();tar={...DEF};try{Object.assign(tar,JSON.parse(localStorage.getItem(LS+'.tar')||'{}'))}catch(e){}setCfgUI();render();$('st').textContent=Object.keys(days).length?'Geladen uit deze browser.':'Nog geen gegevens.';
 (async()=>{if(typeof claude==='undefined'){$('st').textContent+=' Je gegevens blijven alleen in deze browser.';return}const [d,u]=await Promise.all([claude.use('db').catch(()=>null),claude.use('user').catch(()=>null)]);if(!d||!u){$('st').textContent+=' Account-opslag niet beschikbaar.';return}
  db=d;try{uid=await u.id()}catch(e){db=null;return}

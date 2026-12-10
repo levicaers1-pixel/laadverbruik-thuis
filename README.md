@@ -28,7 +28,7 @@ Open `index.html` in een browser, of host de map (bijvoorbeeld via GitHub Pages)
 
 ## CREG-tarief
 
-De CREG publiceert elk kwartaal een maximumtarief per gewest voor de terugbetaling van thuisladen van een bedrijfswagen. De pagina bevat enkele bekende kwartalen als startwaarde. Controleer ze altijd bij de bron.
+De CREG publiceert elk kwartaal een maximumtarief per gewest voor de terugbetaling van thuisladen van een bedrijfswagen. Enige bron voor de tarieven in deze tool: <https://www.creg.be/nl/consumenten/prijzen-en-tarieven/tarief-voor-terugbetaling-thuisladen-bedrijfswagens>. De pagina bevat de kwartalen Q2 2025 tot Q1 2027 als startwaarde (stand 10/12/2026). Nieuwere kwartalen vul je zelf aan vanaf die pagina.
 
 ## Belangrijk
 
